@@ -42,6 +42,7 @@ AsyncStorage `myscheduler.events.v1` = `{ version: 1, events: [...] }` — PC의
 - `origin`(새 필드, sync-core에 추가): 어디서 온 일정인지. "inbox" = 알림 제안 카드 승인, "claude" = Claude(MCP, 4단계). 고칠 때 origin을 넘기지 않으면 원래 값이 남는다. 예전 앱은 이 필드를 모르고 지나간다.
 - 종일 일정 end = 마지막 날 00:00(포함). 알림 remind: 시간 일정은 시작 전 분, 종일은 00:00 기준(-480 = 당일 오전 8시, 900 = 전날 오전 9시).
 - 필드를 바꾸면 `src/core/convert.js`(cleanEvent·itemToEvent·eventToItem)와 PC 쪽 `store.js`·`convert.js`를 함께 고친다.
+- Firebase 프로젝트 `my-scheduler-526f0`(사용자 계정 소유, 2026-12에 다른 계정 소유였던 `my-scheduler-e7b5f`에서 옮김). 저장 파일의 `project`에 어느 프로젝트의 계정인지 기록하고, `claimOwner(uid, project)`는 프로젝트가 바뀌면 이 기기 일정을 지운 채 시작하지 않고 새 서버로 올린다(같은 프로젝트의 다른 계정만 비움).
 - 서버 경로 `users/{uid}/events/{id}`, **updatedAt이 큰 쪽이 이김**, 삭제는 `deleted:true` 표시, 못 올린 변경은 `dirty`에 기록(서버 첫 응답 후 전송). 자세한 규칙은 PC 프로젝트 CLAUDE.md의 "클라우드 동기화".
 - 일정 필드를 바꾸면 `sync-core.js`를 PC 프로젝트와 똑같이 고치고 `npm test`(sync.test.js)로 확인한다.
 
