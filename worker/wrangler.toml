@@ -1,0 +1,16 @@
+# 마이스케쥴 생활 데이터 브리지 Worker. 배포는 GitHub Actions(worker-deploy.yml)가 한다.
+# 비밀 변수(GEMINI_API_KEY, FIREBASE_SERVICE_ACCOUNT, USER_UID, 선택: RUN_TOKEN)는
+# Cloudflare 대시보드 → Workers → myscheduler-bridge → Settings → Variables and Secrets 에서 넣는다(이 파일·저장소에 쓰지 않음).
+name = "myscheduler-bridge"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[triggers]
+crons = ["*/30 * * * *"]
+
+[vars]
+GEMINI_MODEL = "gemini-2.5-flash"
+
+[observability]
+enabled = true

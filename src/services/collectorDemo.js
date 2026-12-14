@@ -21,3 +21,15 @@ export const demoNative = {
   openBatterySettings: () => true,
   _config: () => config,
 };
+
+const ymdIn = (days) => { const d = new Date(now + days * 86_400_000); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+/** 웹 미리보기용 제안 카드·참고·Worker 상태 */
+export const demoSuggestions = () => ({
+  pending: [
+    { id: 's1', kind: 'event', title: '학년협의회', date: ymdIn(1), time: '14:30', due: '', source: '학년방', confidence: 0.92, needsCheck: false, app: '카카오톡', excerpt: '내일 14:30 학년협의회 있습니다. 졸업사정 자료 지참', postedAt: m(200) },
+    { id: 's2', kind: 'task', title: '졸업사정 자료 제출', date: ymdIn(1), time: '', due: ymdIn(1), source: '학년방', confidence: 0.55, needsCheck: true, app: '카카오톡', excerpt: '내일까지 졸업사정 자료 제출 부탁드립니다', truncated: true, postedAt: m(200) },
+    { id: 's3', kind: 'task', title: '체험학습 동의서 회신', date: '', time: '', due: '', source: '하이클래스', confidence: 0.4, needsCheck: true, app: '하이클래스', excerpt: '체험학습 동의서를 회신해 주세요', postedAt: m(90) },
+  ],
+  notes: [{ id: 'n1', text: '쿠팡 택배 오늘 도착 예정', source: '쿠팡', date: ymdIn(0), createdAt: m(60) }],
+  worker: { lastRun: m(12), ok: true, suggestions: 3 },
+});

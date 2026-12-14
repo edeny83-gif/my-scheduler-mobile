@@ -29,14 +29,17 @@ Expo SDK 57 / React Native 0.86. 데이터의 원본은 폰 안(AsyncStorage)이
 | `modules/notification-collector/` | **알림 수집 네이티브 모듈(Kotlin, 생활 데이터 브리지 1단계 — `docs/bridge-design.md`)**. `CollectorService`(NotificationListenerService)가 허용 목록 앱의 알림만 앱 전용 폴더 `notify_collector/records.jsonl`(최근 1000개)에 기록, 그 밖의 앱은 내용 없이 이름·횟수만. 이 폴더를 바꾸면 네이티브 변경 → `expo.version`을 올린다(`native-guard.js`가 `modules/` 변경도 잡음). PR마다 `android-build-check.yml`이 실제로 빌드해 본다 |
 | `src/core/collect.js` | 알림 수집 규칙(순수 로직): 앱·대화방(단체방 `g:방이름`/1:1 `p:보낸이`)·키워드 거르기, 별칭·마스킹(전화·계좌·카드·잔액·주소·호칭 이름), 5분 중복 제거, inbox 문서 만들기 → `test/collect.test.js` |
 | `src/services/collector.js` `src/ui/CollectorScreen.js` | 알림 수집 설정(AsyncStorage `myscheduler.collector.v1`, 이 기기 전용)·업로드(켠 경우만, `users/{uid}/inbox/{id}`, 앱을 열 때·백그라운드 동기화 때)·전체 삭제. 화면은 설정 → "알림 수집"(수집함·설정·권한 안내). 웹 미리보기는 `?collector-demo`로 가짜 기록을 본다 |
+| `src/services/suggestions.js` `src/ui/SuggestionCards.js` | **제안 카드(브리지 2단계)**: `users/{uid}/suggestions`(status=pending)·`notes`(최근 7일)·`bridgeStatus/worker`를 실시간으로 받아 수집함 맨 위에 보여 줌. "일정에 넣기"는 `itemToEvent` + `origin:"inbox"`로 일정 추가 후 카드를 accepted로, "무시"는 dismissed로(`decidedAt`) |
+| `worker/` | **Cloudflare Worker(브리지 2단계, 별도 프로젝트)**: 30분마다 inbox(status=new, 최대 50)를 Gemini로 분류 → suggestions/notes, inbox는 done+본문 비움, 오래된 것 정리. Firestore는 서비스 계정 REST. 날짜는 한국 시간으로 계산(Worker는 UTC). 키·USER_UID는 Cloudflare 비밀 변수에만. `cd worker && npm test`, 배포는 `worker-deploy.yml`(main 병합 시). 설정 안내는 `worker/README.md` |
 | `test/` | `npm test`(핵심 로직), `fixtures/`(샘플 HWP·HWPX·DOCX) |
 
 ## 데이터 모델 (PC와 동일)
 AsyncStorage `myscheduler.events.v1` = `{ version: 1, events: [...] }` — PC의 `events.json`과 같은 형식.
 ```
 { id, title, start(ms), end(ms|null), allDay, location, memo, color("#rrggbb"|""), remind(number[]),
-  source(""|"ai"|"claude-code"), createdAt, updatedAt }
+  source(""|"ai"|"claude-code"), origin(""|"inbox"|"claude"), createdAt, updatedAt }
 ```
+- `origin`(새 필드, sync-core에 추가): 어디서 온 일정인지. "inbox" = 알림 제안 카드 승인, "claude" = Claude(MCP, 4단계). 고칠 때 origin을 넘기지 않으면 원래 값이 남는다. 예전 앱은 이 필드를 모르고 지나간다.
 - 종일 일정 end = 마지막 날 00:00(포함). 알림 remind: 시간 일정은 시작 전 분, 종일은 00:00 기준(-480 = 당일 오전 8시, 900 = 전날 오전 9시).
 - 필드를 바꾸면 `src/core/convert.js`(cleanEvent·itemToEvent·eventToItem)와 PC 쪽 `store.js`·`convert.js`를 함께 고친다.
 - 서버 경로 `users/{uid}/events/{id}`, **updatedAt이 큰 쪽이 이김**, 삭제는 `deleted:true` 표시, 못 올린 변경은 `dirty`에 기록(서버 첫 응답 후 전송). 자세한 규칙은 PC 프로젝트 CLAUDE.md의 "클라우드 동기화".

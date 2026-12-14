@@ -3,6 +3,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { AppState, Platform, Pressable, ScrollView, Switch, Text, View } from 'react-native';
 import { Btn, Input, Section } from './common';
 import { collector, collectorSupported } from '../services/collector';
+import SuggestionCards from './SuggestionCards';
 import { keywordsFor, newRooms, passes, roomsFrom } from '../core/collect';
 
 const DAY = 86_400_000;
@@ -53,6 +54,8 @@ function InboxTab({ t, c, goTab }) {
   const uploadNow = async () => { setMsg('올리는 중…'); const r = await c.upload(); setMsg(r.error ? '' : `${r.sent}건 올림`); };
   return (
     <ScrollView contentContainerStyle={{ padding: 16, gap: 10, paddingBottom: 60 }}>
+      <SuggestionCards t={t} />
+      <View style={{ height: 1, backgroundColor: t.c.line, marginVertical: 6 }} />
       <Text style={{ color: mode[1], fontSize: t.fs(14), fontWeight: '600', fontFamily: t.font }}>{mode[0]}</Text>
       {!cfg.enabled && <Banner t={t} text="설정 탭에서 '알림 수집 켜기'를 누르면 고른 앱의 알림을 모으기 시작해요 ›" onPress={() => goTab('settings')} />}
       {!perm.access && <Banner t={t} tone="warn" text="알림 읽기 권한이 꺼져 있어 아무것도 모을 수 없어요. 권한 안내 보기 ›" onPress={() => goTab('guide')} />}
@@ -82,7 +85,6 @@ function InboxTab({ t, c, goTab }) {
           </View>
         );
       })}
-      <Note t={t} color={t.c.faint}>Gemini가 알림을 일정·할 일 후보(제안 카드)로 바꿔 주는 기능은 2단계에서 붙어요.</Note>
     </ScrollView>
   );
 }
