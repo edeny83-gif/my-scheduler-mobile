@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Platform, ScrollView, Switch, Text, View } from 'react-native';
+import { Modal, Platform, ScrollView, Switch, Text, View } from 'react-native';
 import { Btn, Chip, Field, Input, Section, Stepper, Swatches } from './common';
 import { FONT_CHOICES, PALETTE } from './theme';
 import { settings as settingsStore, DEFAULTS } from '../storage/settings';
@@ -8,6 +8,8 @@ import { testKey } from '../core/ai';
 import { store } from '../storage/store';
 import { feeds } from '../services/feeds';
 import { sync } from '../services/sync';
+import CollectorScreen from './CollectorScreen';
+import { collector } from '../services/collector';
 import { deviceCalendarSupported, getMirrorStatus, rebuildMirror, requestDeviceCalendarPermission, subscribeMirror } from '../services/deviceCalendar';
 
 const BG_CHOICES = ['#16202c', '#1f2430', '#101418', '#2b2f3a', '#243b37', '#3a2d3f'];
@@ -86,6 +88,25 @@ function DeviceCalendarSection({ t, s, save }) {
       )}
       {msg ? <Text style={{ color: msg[1], fontSize: t.fs(13), lineHeight: t.fs(18) }}>{msg[0]}</Text> : null}
       {dc.enabled && <Btn t={t} kind="ghost" small label="처음부터 다시 맞추기" onPress={() => rebuildMirror(store.list(), dc)} style={{ alignSelf: 'flex-start' }} />}
+    </Section>
+  );
+}
+
+/** 알림 수집(생활 데이터 브리지 1단계) — 수집함·설정·권한 안내는 따로 연 화면에서 */
+function CollectorSection({ t }) {
+  const [open, setOpen] = useState(false);
+  const [, setTick] = useState(0);
+  useEffect(() => { const off = collector.subscribe(() => setTick((x) => x + 1)); collector.load(); return off; }, []);
+  const cfg = collector.config;
+  const state = !cfg.enabled ? '꺼짐' : cfg.upload ? '수집 중 · 업로드 켜짐' : "수집 중 · 기록만";
+  return (
+    <Section t={t} title="알림 수집 (생활 데이터)">
+      <Text style={{ color: t.c.faint, fontSize: t.fs(12.5), lineHeight: t.fs(18) }}>카카오톡(고른 대화방)·택배 등 고른 앱의 알림 중 일정과 관련된 것만 모아요. 처음에는 폰 안에만 기록하고, 업로드를 켜면 이름·번호를 가린 뒤 올려요.</Text>
+      <Text style={{ color: cfg.enabled ? t.c.ok : t.c.muted, fontSize: t.fs(13) }}>{state}</Text>
+      <Btn t={t} label="수집함 · 수집 설정 열기" onPress={() => setOpen(true)} style={{ alignSelf: 'flex-start' }} />
+      <Modal visible={open} animationType="slide" onRequestClose={() => setOpen(false)}>
+        <CollectorScreen t={t} onClose={() => setOpen(false)} />
+      </Modal>
     </Section>
   );
 }
@@ -216,6 +237,7 @@ export default function SettingsScreen({ t, s, feedStatus, syncState }) {
       </Section>
 
       {deviceCalendarSupported && <DeviceCalendarSection t={t} s={s} save={save} />}
+      {Platform.OS !== 'ios' && <CollectorSection t={t} />}
 
       <Section t={t} title="AI 비서">
         <Text style={{ color: t.c.faint, fontSize: t.fs(12.5), lineHeight: t.fs(18) }}>본인의 API 키가 필요합니다. 키는 폰의 보안 저장소에 암호화되어 저장됩니다. 학교 문서를 보낼 때는 학생 개인정보가 담겼는지 확인하세요.</Text>

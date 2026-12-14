@@ -26,6 +26,9 @@ Expo SDK 57 / React Native 0.86. 데이터의 원본은 폰 안(AsyncStorage)이
 | `src/core/mirror.js` | 복사본 규칙(순수 로직): 무엇을 만들고·고치고·지울지, 종일 일정은 이 기기 날짜의 UTC 자정으로(안드로이드 규칙), 지난 400일까지만, 제목 숨김 시 "일정" |
 | `src/ui/` | `MonthView` `DayList` `EventEditor` `QuickPrompt`(달력 아래 글·말 빠른 입력) `AssistantScreen` `SettingsScreen` `common`(버튼·입력·날짜 선택) `theme` |
 | `src/widget/` | 홈 화면 위젯(react-native-android-widget). 앱이 꺼져 있어도 AsyncStorage에서 직접 읽어 그린다. 아래 목록 = 선택한 날(기본 오늘, `state.js`에 30분 기억). 날짜 누르기 = SELECT_DAY, 누른 뒤 1.5초 안에 한 번 더 = 앱을 그 날짜로 열기(myscheduler://day/YYYY-MM-DD) |
+| `modules/notification-collector/` | **알림 수집 네이티브 모듈(Kotlin, 생활 데이터 브리지 1단계 — `docs/bridge-design.md`)**. `CollectorService`(NotificationListenerService)가 허용 목록 앱의 알림만 앱 전용 폴더 `notify_collector/records.jsonl`(최근 1000개)에 기록, 그 밖의 앱은 내용 없이 이름·횟수만. 이 폴더를 바꾸면 네이티브 변경 → `expo.version`을 올린다(`native-guard.js`가 `modules/` 변경도 잡음). PR마다 `android-build-check.yml`이 실제로 빌드해 본다 |
+| `src/core/collect.js` | 알림 수집 규칙(순수 로직): 앱·대화방(단체방 `g:방이름`/1:1 `p:보낸이`)·키워드 거르기, 별칭·마스킹(전화·계좌·카드·잔액·주소·호칭 이름), 5분 중복 제거, inbox 문서 만들기 → `test/collect.test.js` |
+| `src/services/collector.js` `src/ui/CollectorScreen.js` | 알림 수집 설정(AsyncStorage `myscheduler.collector.v1`, 이 기기 전용)·업로드(켠 경우만, `users/{uid}/inbox/{id}`, 앱을 열 때·백그라운드 동기화 때)·전체 삭제. 화면은 설정 → "알림 수집"(수집함·설정·권한 안내). 웹 미리보기는 `?collector-demo`로 가짜 기록을 본다 |
 | `test/` | `npm test`(핵심 로직), `fixtures/`(샘플 HWP·HWPX·DOCX) |
 
 ## 데이터 모델 (PC와 동일)

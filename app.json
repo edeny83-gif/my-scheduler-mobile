@@ -2,7 +2,7 @@
   "expo": {
     "name": "내 캘린더",
     "slug": "my-scheduler-mobile",
-    "version": "0.4.0",
+    "version": "0.5.0",
     "orientation": "default",
     "icon": "./assets/icon.png",
     "scheme": "myscheduler",

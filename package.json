@@ -37,7 +37,7 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
-    "test": "node test/core.test.js && node test/sync.test.js && node test/guard.test.js && node test/mirror.test.js",
+    "test": "node test/core.test.js && node test/sync.test.js && node test/guard.test.js && node test/mirror.test.js && node test/collect.test.js",
     "web:build": "expo export --platform web",
     "android:bundle-check": "expo export --platform android --output-dir /tmp/bundle-check"
   },

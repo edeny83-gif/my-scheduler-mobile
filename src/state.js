@@ -7,7 +7,8 @@ import { rescheduleAll } from './services/notifications';
 import { updateWidget } from './widget/update';
 import { mirrorNow, scheduleMirror } from './services/deviceCalendar';
 import { sync as syncService } from './services/sync';
-import { Platform } from 'react-native';
+import { AppState, Platform } from 'react-native';
+import { collector } from './services/collector';
 
 let started = false;
 export async function startApp() {
@@ -31,6 +32,9 @@ export async function startApp() {
   updateWidget();
   scheduleMirror(store.list(), settings.value.deviceCalendar);
   if (Platform.OS !== 'web') require('./services/backgroundSync').registerBackgroundSync(); // 앱이 꺼져 있어도 주기적으로 확인
+  // 알림 수집: 설정을 네이티브에 전달하고, 업로드를 켠 경우 앱을 열 때마다 새 기록을 올린다
+  collector.load().then(() => collector.upload()).catch(() => {});
+  AppState.addEventListener('change', (st) => { if (st === 'active') collector.upload().catch(() => {}); });
 }
 
 export function useAppState() {

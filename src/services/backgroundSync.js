@@ -27,6 +27,7 @@ async function oneShotSync() {
   await require('./notifications').rescheduleAll(store.list());
   require('../widget/update').updateWidget();
   await require('./deviceCalendar').mirrorNow(store.list(), settings.value.deviceCalendar); // 켜 둔 경우만 폰 캘린더 복사본 갱신
+  try { await require('./collector').collector.upload(); } catch (e) { console.warn('알림 수집 업로드 실패', e && e.message); } // 업로드를 켠 경우만
   return toPush.length >= 0;
 }
 

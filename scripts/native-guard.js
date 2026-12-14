@@ -30,6 +30,11 @@ function needsNewBinary(prev, next) {
   return { reasons, versionBumped };
 }
 
+/** 이 저장소 안의 네이티브 코드(로컬 모듈 modules/, 플러그인 plugins/)가 바뀌었는지 — 바뀐 파일 목록으로 판단 */
+function nativeFilesChanged(files) {
+  return (files || []).filter((f) => /^(modules|plugins)\//.test(f) && !/\.(md|test\.js)$/.test(f));
+}
+
 function readAt(sha, file) {
   try { return JSON.parse(execSync(`git show ${sha}:${file}`, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })); } catch { return null; }
 }
@@ -40,6 +45,10 @@ if (require.main === module) {
   const prevPkg = readAt(base, 'package.json'), prevApp = readAt(base, 'app.json');
   if (!prevPkg || !prevApp) { console.log('비교할 이전 기록이 없어 검사를 건너뜁니다.'); process.exit(0); }
   const r = needsNewBinary({ pkg: prevPkg, app: prevApp }, { pkg: JSON.parse(fs.readFileSync('package.json', 'utf8')), app: JSON.parse(fs.readFileSync('app.json', 'utf8')) });
+  let changed = [];
+  try { changed = execSync(`git diff --name-only ${base} HEAD`, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).split('\n').filter(Boolean); } catch { /* 비교 불가 */ }
+  const nat = nativeFilesChanged(changed);
+  if (nat.length) r.reasons.push(`이 저장소의 네이티브 코드가 바뀌었습니다(${nat.slice(0, 3).join(', ')}${nat.length > 3 ? ' 외' : ''})`);
   if (r.reasons.length && !r.versionBumped) {
     console.error('✋ 앱 설치 파일(네이티브) 구성이 바뀐 것 같은데 app.json의 expo.version이 그대로입니다:');
     r.reasons.forEach((x) => console.error(' - ' + x));
@@ -48,4 +57,4 @@ if (require.main === module) {
   }
   console.log(r.reasons.length ? `네이티브 변경 있음 + version 올림 → 통과 (APK를 새로 설치해야 합니다)` : '네이티브 변경 없음 → 무선 업데이트로 배포 가능');
 }
-module.exports = { needsNewBinary };
+module.exports = { needsNewBinary, nativeFilesChanged };

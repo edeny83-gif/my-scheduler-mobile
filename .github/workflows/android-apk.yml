@@ -1,11 +1,11 @@
-# app.json / package.json이 바뀌어 main에 병합되면(네이티브 구성이 바뀔 수 있음) 설치용 APK를 새로 빌드해
+# app.json / package.json / modules/(이 앱의 네이티브 모듈)가 바뀌어 main에 병합되면(네이티브 구성이 바뀔 수 있음) 설치용 APK를 새로 빌드해
 # Releases의 "mobile-latest"에 올린다. 직접 실행(Actions 탭 → Run workflow)도 된다.
 # 화면·기능만 바뀐 수정은 APK가 필요 없다(무선 업데이트로 전달).
 name: Android APK
 on:
   push:
     branches: [main]
-    paths: ['app.json', 'package.json', 'package-lock.json']
+    paths: ['app.json', 'package.json', 'package-lock.json', 'modules/**']
   workflow_dispatch:
 permissions:
   contents: write

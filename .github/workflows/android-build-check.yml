@@ -1,0 +1,40 @@
+# PR에서 네이티브 코드(modules/)·app.json·package.json이 바뀌면 안드로이드 앱이 실제로 빌드되는지만 확인한다.
+# 설치 파일을 Releases에 올리지는 않는다(그건 main에 병합된 뒤 android-apk.yml이 한다).
+name: Android Build Check
+on:
+  pull_request:
+    paths: ['modules/**', 'app.json', 'package.json', 'package-lock.json', '.github/workflows/android-build-check.yml']
+  workflow_dispatch:
+concurrency:
+  group: android-build-check-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - run: npm ci
+      - run: npm test
+      - name: 안드로이드 프로젝트 생성
+        run: npx expo prebuild --platform android --no-install
+      - name: 빌드 메모리 늘리기
+        run: sed -i 's/^org\.gradle\.jvmargs=.*/org.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1536m/' android/gradle.properties
+      - name: 빌드 (디버그, 네이티브 코드 컴파일 확인)
+        timeout-minutes: 45
+        run: cd android && ./gradlew assembleDebug --no-daemon --console=plain
+      - name: 알림 수집 서비스가 매니페스트에 들어갔는지
+        run: |
+          M=$(find android/app/build/intermediates -name AndroidManifest.xml -path '*merged_manifest*' | head -1)
+          echo "$M"
+          grep -q 'expo.modules.notificationcollector.CollectorService' "$M"
+          grep -q 'android.permission.BIND_NOTIFICATION_LISTENER_SERVICE' "$M"
+          echo "알림 수집 서비스 확인됨"
