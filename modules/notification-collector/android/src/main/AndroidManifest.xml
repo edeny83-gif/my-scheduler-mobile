@@ -1,0 +1,14 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <application>
+    <!-- 알림 수집(생활 데이터 브리지 1단계). 사용자가 '알림 읽기 허용'을 켜야만 동작한다 -->
+    <service
+      android:name="expo.modules.notificationcollector.CollectorService"
+      android:label="내 캘린더 알림 수집"
+      android:exported="true"
+      android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+      <intent-filter>
+        <action android:name="android.service.notification.NotificationListenerService" />
+      </intent-filter>
+    </service>
+  </application>
+</manifest>
