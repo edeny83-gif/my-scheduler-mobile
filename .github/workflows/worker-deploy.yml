@@ -1,0 +1,40 @@
+# 생활 데이터 브리지 Worker(worker/): PR에서는 시험·묶음 확인만, main에 병합되면 Cloudflare에 배포한다.
+# 필요한 GitHub Secret: CLOUDFLARE_API_TOKEN(Workers 편집 권한), CLOUDFLARE_ACCOUNT_ID. 없으면 경고만 남기고 배포를 건너뛴다.
+# Gemini 키·Firebase 서비스 계정·USER_UID는 GitHub이 아니라 Cloudflare 대시보드의 Worker 비밀 변수에 넣는다(worker/README.md).
+name: Worker Deploy
+on:
+  push:
+    branches: [main]
+    paths: ['worker/**', 'src/core/jsonReply.js', '.github/workflows/worker-deploy.yml']
+  pull_request:
+    paths: ['worker/**', 'src/core/jsonReply.js', '.github/workflows/worker-deploy.yml']
+  workflow_dispatch:
+concurrency:
+  group: worker-deploy-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  worker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: worker
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: worker/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - name: 묶음 확인
+        run: npx wrangler deploy --dry-run --outdir /tmp/worker-dry
+      - name: Cloudflare에 배포
+        if: github.event_name != 'pull_request'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then echo "::warning::CLOUDFLARE_API_TOKEN/CLOUDFLARE_ACCOUNT_ID 비밀값이 없어 Worker 배포를 건너뜁니다(worker/README.md 참고)"; exit 0; fi
+          npx wrangler deploy

@@ -128,11 +128,12 @@ Cloudflare Worker 하나가 서버 역할을 모두 맡는다. Firebase가 무�
 | 컬렉션 | 누가 쓰나 | 주요 필드 | 보관 기간 |
 | --- | --- | --- | --- |
 | `inbox` | 폰 앱 | app, roomAlias, senderAlias, text(익명화), postedAt, status(new/done) | 처리 후 본문 삭제, 7일 뒤 문서 삭제 |
-| `suggestions` | Worker | kind, title, date, time, due, source, confidence, status(pending/accepted/dismissed), inboxRef | 처리 후 30일 |
+| `suggestions` | Worker | kind, title, date, time, due, source, confidence, needsCheck, status(pending/accepted/dismissed), inboxRef, excerpt(가린 글 앞부분), decidedAt·eventId(앱이 처리할 때) | 처리 후 30일 |
 | `notes` | Worker | text, source, date | 30일 |
 | 기존 일정 컬렉션 | 폰 앱·PC 위젯 (승인 시) | 기존 필드 + origin: "inbox" | 기존대로 |
 | `briefings` | Worker | date(문서 id = yyyy-mm-dd), text, sentKakao(true/false) | 60일 |
 | `bridgeConfig` | 폰 앱 | 앱 허용 목록, 대화방 선택, 키워드, 별칭 표, 브리핑 시각 | 계속 |
+| `bridgeStatus/worker` | Worker | 마지막 실행 시각·성공 여부·오류 문구·건수(내용 없음) — 앱 수집함에 표시 | 계속(덮어씀) |
 
 Firestore 보안 규칙은 본인 uid만 읽고 쓸 수 있게 한다. Worker는 서비스 계정으로 접근하므로 규칙의 영향을 받지 않는다. 무료 한도(하루 읽기 5만 건)는 30분 주기 처리와 아침 브리핑을 합쳐도 하루 수백 건 수준이라 여유가 있다.
 
