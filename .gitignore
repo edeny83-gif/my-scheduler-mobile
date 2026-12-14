@@ -40,6 +40,6 @@ yarn-error.*
 /ios
 /android
 
-# expo prebuild가 만드는 폴더 (CI에서 매번 생성)
-android/
-ios/
+# expo prebuild가 만드는 폴더 (CI에서 매번 생성) — 맨 위 폴더만. modules/*/android(직접 쓴 네이티브 코드)는 커밋한다
+/android/
+/ios/
