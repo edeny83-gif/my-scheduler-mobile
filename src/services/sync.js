@@ -1,6 +1,7 @@
 // 폰 ↔ 서버 동기화 서비스. 로그인하면 users/{uid}/events를 실시간으로 구독한다.
 import { onAuthStateChanged, signInWithEmailAndPassword, signOut } from 'firebase/auth';
 import { auth, db, firestore } from './firebase';
+import { firebaseConfig } from '../firebase-config';
 import { SyncEngine, listen, pushDocs, friendlyError } from '../core/sync-core';
 import { store } from '../storage/store';
 
@@ -38,7 +39,7 @@ class SyncService {
       this.set('connecting');
       this.unsub = listen(firestore, db, user.uid, {
         onSnapshot: (docs, meta) => {
-          if (store.claimOwner(user.uid)) console.log('[sync] 다른 계정으로 로그인해 이 폰의 일정을 새 계정 데이터로 바꿉니다');
+          if (store.claimOwner(user.uid, firebaseConfig.projectId)) console.log('[sync] 다른 계정으로 로그인해 이 폰의 일정을 새 계정 데이터로 바꿉니다');
           this.handlers.onSnapshot(docs, meta);
           this.set(meta.fromCache ? 'connecting' : 'online');
         },

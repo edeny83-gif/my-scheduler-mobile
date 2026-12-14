@@ -17,7 +17,7 @@ async function oneShotSync() {
   const snap = await firestore.getDocsFromServer(firestore.collection(db, 'users', user.uid, 'events')); // 인터넷이 없으면 오류로 끝남
   const docs = [];
   snap.forEach((d) => { const x = fromRemote(d.id, d.data()); if (x) docs.push(x); });
-  store.claimOwner(user.uid);
+  store.claimOwner(user.uid, require('../firebase-config').firebaseConfig.projectId); // 서버를 옮겼으면 이 기기 일정을 지킨다
   const toPush = store.applyRemote(docs, { full: true });
   const dirty = store.getDirtyDocs();
   if (dirty.length) {
