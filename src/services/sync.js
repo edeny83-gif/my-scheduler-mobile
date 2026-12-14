@@ -4,13 +4,17 @@ import { auth, db, firestore } from './firebase';
 import { firebaseConfig } from '../firebase-config';
 import { SyncEngine, listen, pushDocs, friendlyError } from '../core/sync-core';
 import { store } from '../storage/store';
+import { memos } from '../storage/memos';
+import { listenMemos, pushMemos } from '../core/memo-core';
 
 class SyncService {
   state = { phase: 'starting', email: '', uid: '', error: '' };
   listeners = new Set();
   started = false;
   unsub = null;
+  unsubMemos = null;
   handlers = null;
+  memoHandlers = null;
 
   subscribe(fn) { this.listeners.add(fn); return () => this.listeners.delete(fn); }
   set(phase, extra = {}) {
@@ -32,10 +36,22 @@ class SyncService {
     };
     this.engine = new SyncEngine({ store, remote, log: (...a) => console.log('[sync]', ...a) });
     this.engine.start();
+    // 포스트잇 메모(users/{uid}/memos)도 같은 규칙으로 따로 맞춘다 → PC 바탕화면 포스트잇과 같아진다
+    const memoRemote = {
+      start: (h) => { this.memoHandlers = h; },
+      push: async (docs) => {
+        const u = auth.currentUser;
+        if (!u) throw new Error('로그인이 필요합니다');
+        await pushMemos(firestore, db, u.uid, docs);
+      },
+    };
+    this.memoEngine = new SyncEngine({ store: memos, remote: memoRemote, log: (...a) => console.log('[memo-sync]', ...a) });
+    this.memoEngine.start();
 
     onAuthStateChanged(auth, (user) => {
       if (this.unsub) { this.unsub(); this.unsub = null; }
-      if (!user) { this.engine.reset(); this.set('signed-out'); return; }
+      if (this.unsubMemos) { this.unsubMemos(); this.unsubMemos = null; }
+      if (!user) { this.engine.reset(); this.memoEngine.reset(); this.set('signed-out'); return; }
       this.set('connecting');
       this.unsub = listen(firestore, db, user.uid, {
         onSnapshot: (docs, meta) => {
@@ -44,6 +60,13 @@ class SyncService {
           this.set(meta.fromCache ? 'connecting' : 'online');
         },
         onError: (err) => this.set('error', { error: friendlyError(err) }),
+      });
+      this.unsubMemos = listenMemos(firestore, db, user.uid, {
+        onSnapshot: (docs, meta) => {
+          memos.claimOwner(user.uid, firebaseConfig.projectId);
+          this.memoHandlers.onSnapshot(docs, meta);
+        },
+        onError: (err) => console.warn('[memo-sync]', friendlyError(err)),
       });
     });
   }

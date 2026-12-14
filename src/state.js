@@ -1,6 +1,7 @@
 // 앱 전체 상태: 일정·외부 캘린더·설정을 구독하고, 바뀌면 알림 예약·위젯·폰 캘린더 복사본을 갱신한다
 import { useEffect, useState } from 'react';
 import { store } from './storage/store';
+import { memos } from './storage/memos';
 import { settings } from './storage/settings';
 import { feeds } from './services/feeds';
 import { rescheduleAll } from './services/notifications';
@@ -14,7 +15,7 @@ let started = false;
 export async function startApp() {
   if (started) return;
   started = true;
-  await Promise.all([store.load(), settings.load()]);
+  await Promise.all([store.load(), settings.load(), memos.load()]);
   await feeds.configure(settings.value);
   syncService.start(); // 로그인되어 있으면 PC와 실시간 동기화
   store.subscribe((list) => { rescheduleAll(list); updateWidget(); scheduleMirror(list, settings.value.deviceCalendar); });

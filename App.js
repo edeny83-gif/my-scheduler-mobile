@@ -1,5 +1,5 @@
 // 화면 폭에 따라 자동으로 바뀐다
-//  - 좁은 화면(일반 폰, 폴드 커버 화면): 달력+목록 / 비서 / 설정 을 아래 탭으로
+//  - 좁은 화면(일반 폰, 폴드 커버 화면): 달력+목록 / 브리핑 / 메모 / 비서 / 설정 을 아래 탭으로
 //  - 넓은 화면(폴드7 펼침, 태블릿, 가로 모드 600dp 이상): 기본은 달력만 꽉 차게. 오른쪽 위 « 를 누르면
 //    오른쪽 칸(일정·비서·설정)이 사이드바처럼 나온다. 일정 편집 중에는 자동으로 열린다
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -14,6 +14,7 @@ import EventEditor from './src/ui/EventEditor';
 import AssistantScreen from './src/ui/AssistantScreen';
 import SettingsScreen from './src/ui/SettingsScreen';
 import BriefingScreen from './src/ui/BriefingScreen';
+import MemoScreen, { useMemos } from './src/ui/MemoScreen';
 import { briefings, isBriefing } from './src/core/briefing';
 import QuickPrompt from './src/ui/QuickPrompt';
 import { setupNotifications, onNotificationOpen } from './src/services/notifications';
@@ -41,8 +42,10 @@ function Main() {
 
   const [view, setView] = useState(() => monthStart(Date.now()));
   const [selected, setSelected] = useState(() => sod(Date.now()));
-  const [tab, setTab] = useState('calendar');          // 좁은 화면: calendar | briefing | assistant | settings
-  const [pane, setPane] = useState('assistant');       // 넓은 화면 오른쪽 칸: day | briefing | assistant | settings
+  const [tab, setTab] = useState('calendar');          // 좁은 화면: calendar | briefing | memo | assistant | settings
+  const [pane, setPane] = useState('assistant');       // 넓은 화면 오른쪽 칸: day | briefing | memo | assistant | settings
+  const [memoFocus, setMemoFocus] = useState(0);       // 📝 버튼을 누를 때마다 늘어남 → 새 메모 칸에 바로 커서
+  const memoState = useMemos();
   const [briefId, setBriefId] = useState(null);       // 브리핑 화면에서 먼저 보여 줄 브리핑
   const [side, setSideRaw] = useState(false);          // 넓은 화면 오른쪽 칸 보이기 (기본: 숨김 → 달력 전체)
   const setSide = (v) => { LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut); setSideRaw(v); };
@@ -64,6 +67,7 @@ function Main() {
   const goDay = (ms) => { setSelected(sod(ms)); setView(monthStart(ms)); setTab('calendar'); setPane('day'); };
   const openAssistant = (action = null) => { setAssistAction(action); setTab('assistant'); setPane('assistant'); setSide(true); setEditor(null); };
   const goSettings = () => { setTab('settings'); setPane('settings'); setSide(true); };
+  const openMemo = (write = false) => { setTab('memo'); setPane('memo'); setSide(true); setEditor(null); if (write) setMemoFocus((n) => n + 1); };
   const openBriefing = (id = null) => { setBriefId(id); setTab('briefing'); setPane('briefing'); setSide(true); setEditor(null); };
   const openItem = (e) => (isBriefing(e) ? openBriefing(e.id) : setEditor({ item: e }));   // 브리핑 일정은 편집 창 대신 브리핑 화면으로
   const todayBrief = useMemo(() => briefings(app.events).find((e) => sod(e.start) === sod(Date.now())), [app.events]);
@@ -111,17 +115,24 @@ function Main() {
       onSelectDay={(d) => { setSelected(d); if (expanded && side) { setPane('day'); setEditor(null); } }}
       onAddDay={(d) => { setSelected(d); setEditor({ day: d }); }}
       onOpenItem={openItem}
-      onHeaderAction={expanded ? (
+      onHeaderAction={expanded ? (<>
+        <Pressable onPress={() => openMemo(true)} accessibilityRole="button" accessibilityLabel="새 메모" hitSlop={6}
+          style={({ pressed }) => ({ marginLeft: 6, paddingHorizontal: 12, minHeight: 44, justifyContent: 'center', borderRadius: 10, backgroundColor: pressed ? t.c.panel2 : t.c.panel })}>
+          <Text style={{ fontSize: t.fs(17) }}>📝</Text>
+        </Pressable>
         <Pressable onPress={() => (side ? setSide(false) : openAssistant())} accessibilityRole="button" accessibilityLabel={side ? 'AI 비서 칸 닫기' : 'AI 비서 칸 열기'} hitSlop={6}
           style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', marginLeft: 6, paddingHorizontal: 12, minHeight: 44, borderRadius: 10, backgroundColor: pressed || side ? t.c.panel2 : t.c.panel })}>
           <Text style={{ color: t.c.warn, fontSize: t.fs(16) }}>✦</Text>
           <Text style={{ color: t.c.text, fontSize: t.fs(20), marginLeft: 6 }}>{side ? '»' : '«'}</Text>
         </Pressable>
-      ) : (
+      </>) : (<>
+        <Pressable onPress={() => openMemo(true)} accessibilityRole="button" accessibilityLabel="새 메모" hitSlop={6} style={{ paddingHorizontal: 8, paddingVertical: 8, minHeight: 44, justifyContent: 'center' }}>
+          <Text style={{ fontSize: t.fs(17) }}>📝</Text>
+        </Pressable>
         <Pressable onPress={() => openAssistant()} accessibilityLabel="AI 비서" hitSlop={6} style={{ paddingHorizontal: 10, paddingVertical: 8 }}>
           <Text style={{ color: t.c.warn, fontSize: t.fs(18) }}>✦</Text>
         </Pressable>
-      )}
+      </>)}
     />
   );
   const dayList = (
@@ -129,13 +140,15 @@ function Main() {
       onOpenItem={openItem} onAdd={() => setEditor({ day: selected })} style={{ flex: 1 }} />
   );
   const briefing = <BriefingScreen t={t} items={app.events} initialId={briefId} onShowDay={goDay} onEdit={(e) => setEditor({ item: e })} />;
+  const memoView = <MemoScreen t={t} autoFocus={memoFocus} />;
+  const memoLabel = memoState.active.length ? `메모 ${memoState.active.length}` : '메모';
   const assistant = <AssistantScreen t={t} settings={app.settings} initialAction={assistAction} onGoSettings={goSettings} onShowDay={() => goDay(selected)} />;
   const quick = <QuickPrompt t={t} settings={app.settings} onShowDay={goDay} onGoSettings={goSettings} />;
   const settingsView = <SettingsScreen t={t} s={app.settings} feedStatus={app.feedStatus} syncState={app.sync} />;
 
   // ---------------- 넓은 화면 (폴드7 펼침) ----------------
   if (expanded) {
-    const tabs = [['day', '일정'], ['briefing', todayBrief ? '📋 브리핑•' : '📋 브리핑'], ['assistant', '✦ 비서'], ['settings', '설정']];
+    const tabs = [['day', '일정'], ['briefing', todayBrief ? '📋•' : '📋'], ['memo', memoState.active.length ? `📝 ${memoState.active.length}` : '📝'], ['assistant', '✦ 비서'], ['settings', '설정']];
     const showSide = side || !!editor;
     return (
       <View style={{ flex: 1, flexDirection: 'row', backgroundColor: t.c.bg, paddingTop: insets.top, paddingBottom: Math.max(insets.bottom, kbPad), paddingLeft: insets.left, paddingRight: insets.right }}>
@@ -163,6 +176,7 @@ function Main() {
               <View style={{ flex: 1, paddingHorizontal: pane === 'day' ? 14 : 0 }}>
                 {pane === 'day' && dayList}
                 {pane === 'briefing' && briefing}
+                {pane === 'memo' && memoView}
                 {pane === 'assistant' && assistant}
                 {pane === 'settings' && settingsView}
               </View>
@@ -174,7 +188,7 @@ function Main() {
   }
 
   // ---------------- 좁은 화면 (일반 폰, 폴드 커버 화면) ----------------
-  const tabs = [['calendar', '캘린더', '▦'], ['briefing', '브리핑', todayBrief ? '📋●' : '📋'], ['assistant', 'AI 비서', '✦'], ['settings', '설정', '⚙']];
+  const tabs = [['calendar', '캘린더', '▦'], ['briefing', '브리핑', todayBrief ? '📋●' : '📋'], ['memo', memoLabel, '📝'], ['assistant', 'AI 비서', '✦'], ['settings', '설정', '⚙']];
   return (
     <View style={{ flex: 1, backgroundColor: t.c.bg, paddingTop: insets.top, paddingBottom: kbPad }}>
       <StatusBar style="light" />
@@ -188,6 +202,12 @@ function Main() {
           </View>
         )}
         {tab === 'briefing' && briefing}
+        {tab === 'memo' && (
+          <View style={{ flex: 1 }}>
+            <Text style={{ color: t.c.text, fontSize: t.fs(22), fontWeight: '300', paddingHorizontal: 16, paddingTop: 12, fontFamily: t.font }}>📝 메모</Text>
+            {memoView}
+          </View>
+        )}
         {tab === 'assistant' && assistant}
         {tab === 'settings' && (
           <View style={{ flex: 1 }}>
